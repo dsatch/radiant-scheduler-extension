@@ -1,4 +1,4 @@
-class AddScheduleFieldsToPages < ActiveRecord::Migration[8.1]
+class AddScheduleFieldsToPages < ActiveRecord::Migration[8.0]
   def change
     add_column :pages, :appears_on, :date
     add_column :pages, :expires_on, :date
