@@ -1,0 +1,20 @@
+<%# Publish and expiry date fields for a Schedulable record. %>
+<%# Render inside a form_with block: render "radiant_scheduler/fields", form: form %>
+<fieldset class="radiant-scheduler">
+  <legend>Scheduler</legend>
+
+  <div class="radiant-scheduler__field">
+    <%= form.label :appears_on, "Publish date" %>
+    <%= form.date_field :appears_on %>
+  </div>
+
+  <div class="radiant-scheduler__field">
+    <%= form.label :expires_on, "Expiration date" %>
+    <%= form.date_field :expires_on %>
+  </div>
+
+  <p class="radiant-scheduler__hint">
+    Leave either date blank for no limit. Pages show on the live site from the
+    publish date and are hidden from the expiration date onwards.
+  </p>
+</fieldset>

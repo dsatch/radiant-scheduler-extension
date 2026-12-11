@@ -1,0 +1,67 @@
+# Same pages as the Radiant extension's PagesWithSchedulingDataset, relative to
+# TODAY (2026-06-15 in test_helper.rb), plus the two boundary days.
+home:
+  title: Home
+  slug: home
+
+expired:
+  title: Expired
+  slug: expired
+  parent: home
+  appears_on: 2026-06-13
+  expires_on: 2026-06-14
+
+expired_blank_start:
+  title: Expired blank start
+  slug: expired-blank-start
+  parent: home
+  expires_on: 2026-06-14
+
+blank_schedule:
+  title: Blank schedule
+  slug: blank-schedule
+  parent: home
+
+visible_blank_start:
+  title: Visible blank start
+  slug: visible-blank-start
+  parent: home
+  expires_on: 2026-06-16
+
+visible:
+  title: Visible
+  slug: visible
+  parent: home
+  appears_on: 2026-06-14
+  expires_on: 2026-06-16
+
+visible_blank_end:
+  title: Visible blank end
+  slug: visible-blank-end
+  parent: home
+  appears_on: 2026-06-14
+
+unappeared_blank_end:
+  title: Unappeared blank end
+  slug: unappeared-blank-end
+  parent: home
+  appears_on: 2026-06-16
+
+unappeared:
+  title: Unappeared
+  slug: unappeared
+  parent: home
+  appears_on: 2026-06-16
+  expires_on: 2026-06-17
+
+appears_today:
+  title: Appears today
+  slug: appears-today
+  parent: home
+  appears_on: 2026-06-15
+
+expires_today:
+  title: Expires today
+  slug: expires-today
+  parent: home
+  expires_on: 2026-06-15
