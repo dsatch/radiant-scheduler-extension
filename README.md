@@ -1,118 +1,45 @@
-# Radiant Scheduler
+# Scheduler
 
-Publish and expiry dates for Rails 8 apps. Content editors set when a page
-appears on the live site and when it disappears; outside that window it
-returns a 404 to visitors, while editors can still see and edit it.
+Dates for the pages of a [Radiant CMS](https://github.com/radiant/radiant) site
+to appear and to expire. It does what radiant-scheduler-extension 1.0.3 did,
+written anew for Radiant on Rails 8, as the gem `radiant_scheduler`. The old
+code is in `legacy/`.
 
-This is a Rails engine for **Ruby 3.3+** and **Rails 8.0 / 8.1**, descended
-from the [Radiant CMS Scheduler extension](https://github.com/radiant/radiant-scheduler-extension)
-by Sean Cribbs. It no longer needs Radiant; it works with any Active Record
-model, such as a `Page`.
+    gem "radiant_scheduler", github: "dsatch/radiant-scheduler-extension", branch: "rails8"
 
-## Install
+Then copy and run its migration. On an upgraded site the two columns are there
+already, with their dates, and it does nothing.
 
-Add the gem to your app's Gemfile:
+## Usage
 
-```ruby
-gem "radiant_scheduler", github: "dsatch/radiant-scheduler-extension", branch: "master"
-```
+A page has two more dates, under "More" in the page editor:
 
-Then add the date columns (to `pages` by default, or name another table) and
-migrate:
+* **Appears on**: it's on the site from this day.
+* **Expires on**: it's off the site from this day.
 
-```sh
-bundle install
-bin/rails generate radiant_scheduler:install        # or: ... install articles
-bin/rails db:migrate
-```
+Either can be left empty. The page must be published as well. While it's off the
+site it has no address, and nor do the pages below it, and no Radius tag lists
+it. In the admin, and on the site's dev address, it's there as usual. Days begin
+at midnight in the site's time zone.
 
-This adds two nullable `date` columns, `appears_on` and `expires_on`.
+A page that was on the site can be kept by browsers, and by a cache in front of
+the site, for as long as Radiant's cache timeout allows (five minutes, unless
+the site sets it).
 
-## Use
+### Or Radiant's own publishing date
 
-### Model
+Radiant also holds back a published page whose "Published On" is in the future.
+Use that when it's all you need. Use "Appears on" when the page should show
+another publishing date, and "Expires on" to take a page down.
 
-```ruby
-class Page < ApplicationRecord
-  include RadiantScheduler::Schedulable
-end
-```
+## For developers
 
-A page is **published** on a day when it has appeared (blank, or on/before
-that day) and has not expired (blank, or after that day). It shows on its
-publish date and is hidden from its expiration date onwards. Dates use the
-app's time zone (`Date.current`).
+`Page.on_site` is the pages that are on the site today, or on a day given, and
+`page.on_site?` asks one. `Page.with_published_only { ... }` keeps every look at
+the pages table in its block to those, as in the old extension. They go by these
+two dates only, not by a page's status.
 
-```ruby
-Page.published                     # published today
-Page.published(Date.new(2027, 1, 1))
-page.published?                    # same rule for one record
-page.scheduled?                    # either date set?
+## Tests
 
-Page.with_published_only do        # every Page query in the block, including
-  Page.find_by(slug: "news")       # associations like page.children, only
-end                                # sees published pages
-```
-
-Saving checks that the expiration date is after the publish date.
-
-### Public controller
-
-```ruby
-class PagesController < ApplicationController
-  include RadiantScheduler::ControllerScheduling
-  only_show_published Page          # accepts several models and around_action options
-
-  def show
-    @page = Page.find_by!(slug: params[:slug])   # 404 when scheduled out
-  end
-
-  private
-
-  # Let editors preview scheduled pages (Radiant did this on its "dev" host).
-  def show_unpublished_content?
-    request.host.start_with?("dev.")
-  end
-end
-```
-
-Leave admin/editing controllers without `only_show_published` so editors can
-reach every page.
-
-### Edit form
-
-```erb
-<%= form_with model: @page do |form| %>
-  <%= render "radiant_scheduler/fields", form: form %>
-<% end %>
-```
-
-This renders a "Scheduler" fieldset with **Publish date** and **Expiration
-date** date fields. Permit `:appears_on` and `:expires_on` in your controller.
-
-## Upgrading from the Radiant extension
-
-| Radiant extension | This engine |
-| --- | --- |
-| Included automatically into `Page` and `SiteController` | Include `Schedulable` and `ControllerScheduling` yourself |
-| `Page.find_by_path(url, live)` scoping | `only_show_published Page` in the public controller |
-| Dev host shows all pages | Override `show_unpublished_content?` |
-| `<r:children>` Radius tag | `page.children` inside scheduled actions, or `page.children.published` |
-| `rake radiant:extensions:scheduler:migrate` | `bin/rails generate radiant_scheduler:install` |
-
-Existing `appears_on` / `expires_on` columns from the Radiant migration are
-compatible: skip the generator if your `pages` table already has them.
-
-## Development
-
-```sh
-bundle install
-bundle exec rake test
-```
-
-Tests run against a small app in `test/dummy` with a `Page` model.
-
-## Acknowledgments
-
-Created by Sean Cribbs, September 2007. Thanks to Digital Pulp, Inc. for funding
-the initial development of this extension as part of the Redken.com project.
+    bundle install
+    bundle exec rake

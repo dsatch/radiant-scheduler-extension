@@ -1,22 +1,59 @@
+# Boots Radiant, from the radiant gem, with this extension loaded, on an
+# empty database in a temporary folder.
+require "tmpdir"
+require "fileutils"
 ENV["RAILS_ENV"] = "test"
+database_dir = Dir.mktmpdir("radiant_scheduler_test")
+at_exit { FileUtils.remove_entry(database_dir) }
+ENV["DATABASE_URL"] = "sqlite3:#{database_dir}/test.sqlite3"
 
-require_relative "../test/dummy/config/environment"
-ActiveRecord::Migrator.migrations_paths = [ File.expand_path("../test/dummy/db/migrate", __dir__) ]
+radiant = Gem.loaded_specs.fetch("radiant").full_gem_path
+require File.join(radiant, "config/environment")
+
+ActiveRecord.maintain_test_schema = false
+ActiveRecord::Schema.verbose = false
+ActiveRecord::Migration.verbose = false
+load File.join(radiant, "db/schema.rb")
+
+# This extension's migrations, which loading Radiant's schema records as run.
+migrations = ActiveRecord::MigrationContext.new(RadiantScheduler::Engine.root.join("db/migrate").to_s)
+schema_migrations = ActiveRecord::SchemaMigration.new(ActiveRecord::Base.connection_pool)
+migrations.migrations.each { schema_migrations.delete_version(_1.version.to_s) }
+migrations.migrate
+
 require "rails/test_help"
 
-ActiveSupport::TestCase.fixture_paths = [ File.expand_path("fixtures", __dir__) ]
-ActionDispatch::IntegrationTest.fixture_paths = ActiveSupport::TestCase.fixture_paths
+# Radiant keeps its settings in the cache, and a file in its own tmp folder
+# to say when they change. Test runs at the same time would share both, and
+# read each other's settings.
+Rails.cache = ActiveSupport::Cache::MemoryStore.new
+Radiant::Config.define_singleton_method(:cache_path) { database_dir }
+ActiveSupport::TestCase.setup { Radiant::Config.initialize_cache }
 
-class ActiveSupport::TestCase
-  fixtures :all
+module TestPages
+  # A published page with parts, such as page("About", parent: home, body: "...").
+  def page(title, parent: nil, slug: title.parameterize, class_name: "Page", status: 100, published_at: 1.day.ago, **parts)
+    record = class_name.constantize.new(title: title, slug: parent ? slug : "/", breadcrumb: title, parent_id: parent&.id,
+                                        status_id: status, published_at: published_at)
+    parts.each { |name, content| record.parts.build(name: name.to_s, content: content) }
+    record.save!
+    record
+  end
 
-  # The fixtures use fixed dates around this day, so every test sees the same
-  # mix of expired, visible and not-yet-published pages.
-  TODAY = Date.new(2026, 6, 15)
+  # What a page shows for some Radius tags.
+  def render_tags(page, text)
+    page = Page.find(page.id)
+    page.instance_variable_set(:@request, ActionDispatch::TestRequest.create)
+    page.send(:parse, text)
+  end
 
-  setup { travel_to TODAY }
-  teardown { travel_back }
-
-  VISIBLE   = %i[home blank_schedule visible visible_blank_start visible_blank_end appears_today].freeze
-  INVISIBLE = %i[expired expired_blank_start unappeared unappeared_blank_end expires_today].freeze
+  # Signs in to Radiant's admin. Test credentials, made here.
+  def admin_sign_in(login = "admin", **roles)
+    roles = { admin: true } if roles.empty?
+    User.create!(name: login.capitalize, login: login, email: "#{login}@example.nz", password: "Rimu-2026",
+                 password_confirmation: "Rimu-2026", **roles)
+    post "/admin/login", params: { username_or_email: login, password: "Rimu-2026" }
+    assert_response :redirect, "signed in to the admin"
+  end
 end
+ActiveSupport::TestCase.include TestPages

@@ -1,0 +1,10 @@
+<% %i[appears_on expires_on].each do |field| %>
+  <tr>
+    <th class="label"><%= f.label field, t("radiant_scheduler.#{field}") %></th>
+    <td class="field" style="text-align: left">
+      <%= f.date_field field, :class => "date" %>
+      <span class="note"><%= t("radiant_scheduler.#{field}_note") %></span>
+    </td>
+    <td class="actions"></td>
+  </tr>
+<% end %>

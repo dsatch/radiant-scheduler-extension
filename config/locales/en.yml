@@ -1,0 +1,7 @@
+---
+en:
+  radiant_scheduler:
+    appears_on: Appears on
+    appears_on_note: On the site from this day.
+    expires_on: Expires on
+    expires_on_note: Off the site from this day.
