@@ -43,3 +43,7 @@ two dates only, not by a page's status.
 
     bundle install
     bundle exec rake
+
+## Acknowledgements
+
+Sean Cribbs wrote the original. John Muhl, Marshal Linfoot and Benny Degezelle worked on it after that. Rails 8 version by Dean Satchell.
