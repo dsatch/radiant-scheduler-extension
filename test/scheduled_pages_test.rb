@@ -67,9 +67,11 @@ class ScheduledPagesTest < ActiveSupport::TestCase
   end
 
   test "days are the site's own" do
-    # 10pm on 24 December in London is 11am on the 25th in Wellington.
-    travel_to Time.utc(2026, 12, 24, 22) do
-      @pages["always"].update!(appears_on: "2026-12-25")
+    # 10pm on 24 December in London is 11am on the 25th in Wellington. Next
+    # year's, so that the pages have been published by then.
+    eve = Time.utc(Date.current.year + 1, 12, 24, 22)
+    travel_to eve do
+      @pages["always"].update!(appears_on: eve.to_date + 1)
       Time.use_zone("Wellington") { assert Page.find_by_path("/always") }
       Time.use_zone("London") { assert_nil Page.find_by_path("/always") }
     end
